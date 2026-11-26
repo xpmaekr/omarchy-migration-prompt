@@ -58,6 +58,7 @@ omarchy plugin add https://github.com/diegopluna/omarchy-argus --enable --yes
 ```
 dimland-control
 superwhisper-panel
+nazk.menu
 ```
 и включи:
 ```bash
@@ -81,6 +82,22 @@ mkdir -p ~/.config/dimland-control && echo ru > ~/.config/dimland-control/langua
 omarchy plugin enable dimland-control --section right
 ```
 Проверка: клик по индикатору дисплея в баре → под ползунком яркости есть слайдер дополнительного затемнения, значения подписаны («Night owl», «Candlelit», …).
+
+### Калькулятор в меню (Super+Space) — `nazk.menu`
+Локальный клон встроенного меню (`omarchy plugin clone omarchy.menu`) с калькулятором: когда в поиске меню введено арифметическое выражение, над результатами появляется строка с ответом, Enter копирует его в буфер и показывает уведомление.
+
+Если папку `nazk.menu` с бэкапа скопировать не удалось, собери вручную:
+```bash
+omarchy plugin clone omarchy.menu
+```
+Затем в `~/.config/omarchy/plugins/<user>.menu/Menu.qml`:
+1. Перед `function rebuildDisplay()` добавь функции `calcFormatNumber`, `calcLooksLike`, `calcEval`, `calcRow` — парсер арифметики (`+ - * / % ^`, скобки, унарный минус, запятая как десятичный разделитель) без `eval()`. `calcLooksLike` пропускает запрос, только если он целиком состоит из цифр, `. , ( ) + - * / ^ %` и пробелов и содержит хоть один оператор; `calcRow` возвращает строку `{kind:"action", label:"<выражение> = <ответ>", detail:"Enter to copy", action:"sh -c 'printf %s <ответ> | wl-copy; notify-send ...'", score:-1}`.
+2. В ветке поиска `rebuildDisplay` (где `rows = currentRows.concat(drilldownRows)`) добавь перед `} else {`:
+```qml
+var calcRow = root.calcRow(query)
+if (calcRow) rows.unshift(calcRow)
+```
+Проверка: Super+Space → ввести `49/9` → сверху строка `49/9 = 5.4444444444`; Enter копирует ответ в буфер (`wl-paste`).
 
 ## 4. «Желейная» анимация перехода рабочих столов
 В конец `~/.config/hypr/looknfeel.lua` добавь:
